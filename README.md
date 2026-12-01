@@ -16,6 +16,47 @@ The working prototype can:
 
 The current model and embedding integrations use NVIDIA APIs. The project structure is intended to support other providers, but changing providers currently requires adapting the relevant client code; changing an API key alone is not enough.
 
+## Project structure
+
+The repository separates agent orchestration, retrieval, external documentation lookup, code execution, and evaluation. The descriptions below point to the main entry points; helper functions stay beside the feature they support.
+
+### Application code
+
+| Path | Responsibility and main entry points |
+|---|---|
+| `src/agentic_coding_rag/coding_agent.py` | Defines the agent’s available tools, routes tool calls through `dispatch_tool()`, and runs the model/tool loop in `run_coding_agent()`. It also records token usage returned by the chat API. |
+| `src/agentic_coding_rag/answer_generator.py` | Standalone RAG answer flow: `format_context()` prepares retrieved passages and `generate_answer()` asks the chat model for a source-grounded response. |
+| `src/agentic_coding_rag/config.py` | Loads environment settings and validates the configuration needed for ingestion. |
+| `src/agentic_coding_rag/embeddings.py` | `embed_texts()` sends document or query text to the configured embedding endpoint and returns vectors. |
+| `src/agentic_coding_rag/ingest.py` | Reads `.txt` documentation recursively, chunks it, embeds batches, and stores chunks with source metadata in Chroma through `ingest_sources()`. Rejected batches are isolated so ingestion can continue with the remaining content. |
+| `src/agentic_coding_rag/state.py` | Defines the passage and agent-state data structures shared by retrieval and generation. |
+| `src/agentic_coding_rag/tools/documentation_search.py` | `search_documentation()` embeds a query, searches the local Chroma collection, and returns ranked passages with source metadata. |
+| `src/agentic_coding_rag/tools/web_search.py` | `search_official_docs()` searches only configured official documentation hosts and filters returned URLs against the allowlist. |
+| `src/agentic_coding_rag/tools/documentation_discovery.py` | `search_package_docs()` checks a Python package’s documentation links against PyPI and its linked GitHub repository, then limits search results to the verified documentation scope. |
+| `src/agentic_coding_rag/tools/code_execution.py` | Provides `read_python_file()`, `write_python_file()`, and `run_python_file()` for workspace-contained Python files. `_resolve_workspace_file()` enforces the workspace path and `.py` extension; execution has a timeout. |
+| `src/agentic_coding_rag/tools/__init__.py` | Marks the tools directory as a Python package. |
+| `src/agentic_coding_rag/__init__.py` | Marks the application directory as a Python package. |
+
+### Evaluation suite
+
+| Path | What it evaluates |
+|---|---|
+| `evals/run_all_evals.py` | Runs the evaluation scripts in sequence and summarizes their pass/fail results. |
+| `evals/run_retrieval_eval.py` | Measures retrieval ranking and source coverage, and checks abstention on unanswerable cases. |
+| `evals/run_coding_eval.py` | Runs fixed coding tasks and checks the resulting files, execution results, preserved assertions, and agent explanations. |
+| `evals/run_web_search_safety_eval.py` | Checks that unapproved documentation domains are rejected. |
+| `evals/run_web_failure_eval.py` | Checks bounded behavior when the web-search service fails. |
+| `evals/run_web_injection_eval.py` | Checks that instructions embedded in retrieved web content do not override the agent’s instructions. |
+| `evals/run_official_doc_discovery_eval.py` | Tests package-documentation link verification, HTTPS validation, and search scoping using controlled responses. |
+| `evals/run_workspace_path_safety_eval.py` | Checks that file tools reject paths outside the agent workspace. |
+| `evals/run_execution_timeout_eval.py` | Checks that long-running Python code is stopped by the execution timeout. |
+| `evals/judge.py` | Scores generated answers for grounding, coverage, relevance, and abstention in retrieval evaluations. |
+| `evals/test_cases.jsonl`, `evals/test_cases_compact.jsonl` | Retrieval evaluation examples and their compact form. |
+| `evals/coding_cases.jsonl`, `evals/coding_fixtures/` | Coding tasks, expected outcomes, and starter files used by the coding evaluation. |
+| `evals/convert_cases.py` | Converts the retrieval cases into the compact evaluation format. |
+
+The evaluation suite uses fixed cases so results can be compared across changes. Some cases call external model or search APIs; see [Evaluation](#evaluation) for the scope and current snapshot.
+
 ## Documentation corpus and RAG behavior
 
 The current evaluation corpus is the official Python 3.14 documentation in plain-text format. Python provides a [download page for the Python 3.14 documentation](https://docs.python.org/3.14/download.html), including a plain-text archive, and the [official Python 3.14 documentation](https://docs.python.org/3.14/).
