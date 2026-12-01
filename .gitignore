@@ -1,0 +1,20 @@
+# Local secrets; keep only the template in Git
+.env
+.env.*
+!.env.example
+
+# Local documentation and generated agent files
+/data/
+/workspace/
+/agent_workspace/
+
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+chroma_db/
+*.sqlite3
+*.db
+.idea/
+*.egg-info/

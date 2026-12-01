@@ -1,0 +1,6 @@
+chromadb
+langchain-text-splitters
+python-dotenv
+requests
+openai
+tavily-python
