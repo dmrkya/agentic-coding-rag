@@ -140,9 +140,7 @@ Run the complete suite from the project root:
 ```bash
 python evals/run_all_evals.py
 ```
-The suite covers retrieval quality, coding tasks, allowlisted official-documentation search, runtime package-documentation discovery and link verification through PyPI and linked GitHub metadata, prompt-injection handling, workspace path safety, and execution timeouts. Package-discovery scenarios use mocked PyPI, GitHub, and Tavily responses for repeatable evaluation; a separate live Requests smoke test verified the end-to-end discovery flow. Some evaluations call the configured NVIDIA model API, and web-search scenarios may use Tavily.
-
-Some evaluations call the configured model API and Tavily, so they may take several minutes and use API quota.
+The suite covers retrieval quality, coding tasks, allowlisted official-documentation search, runtime package-documentation discovery and link verification through PyPI and linked GitHub metadata, prompt-injection handling, workspace path safety, and execution timeouts. Package-discovery scenarios use mocked PyPI, GitHub, and Tavily responses for repeatable evaluation; a separate live Requests smoke test verified the end-to-end discovery flow. Some evaluations call the configured NVIDIA model API, and web-search scenarios may use Tavily, so runs can take several minutes and consume API quota.
 
 ### Evaluation snapshot — December 1, 2026
 
